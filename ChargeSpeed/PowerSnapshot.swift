@@ -104,11 +104,11 @@ struct PowerSnapshot {
     }
 
     var statusText: String {
-        if isChargingOnHold { return "Charging on hold" }
-        if fullyCharged && externalConnected { return "Full" }
-        if isCharging { return isFinishingCharge ? "Finishing charge" : "Charging" }
-        if externalConnected { return "Plugged in, not charging" }
-        return "On battery"
+        if isChargingOnHold { return "充电保持中" }
+        if fullyCharged && externalConnected { return "已充满" }
+        if isCharging { return isFinishingCharge ? "涓流充电" : "充电中" }
+        if externalConnected { return "已接入，未充电" }
+        return "电池供电"
     }
 
     // MARK: Battery electrical values (IOKit registry, macOS/simulator only)
@@ -146,7 +146,7 @@ struct PowerSnapshot {
     var isWirelessInput: Bool { (wirelessInputVoltage ?? 0) > 1 && (usbInputVoltage ?? 0) < 1 }
     /// iOS describes MagSafe pucks as "magsafe chg" and plain Qi pads as "baseline arcas".
     var isMagSafe: Bool { (adapterDescription ?? adapterName ?? "").lowercased().contains("magsafe") }
-    var wirelessKind: String { isMagSafe ? "MagSafe" : "wireless" }
+    var wirelessKind: String { isMagSafe ? "MagSafe" : "无线" }
 
     /// Charge current into the battery. IQ0B reads 0 on battery power and no readable sensor
     /// reports discharge current, so it is only meaningful while external power is connected.
@@ -214,11 +214,11 @@ struct PowerSnapshot {
     /// reports drain; iOS has no discharge sensor, so the headline is empty there.
     var primaryWatts: (value: Double, label: String)? {
         if externalConnected, let w = chargerInputWatts {
-            return (w, isWirelessInput ? "from charger (MagSafe)" : "from charger (USB-C)")
+            return (w, isWirelessInput ? "来自充电器 (MagSafe)" : "来自充电器 (USB-C)")
         }
         if let w = batteryWatts {
-            if externalConnected { return (w, isWirelessInput ? "into battery (\(wirelessKind))" : "into battery") }
-            return (w, "from battery")
+            if externalConnected { return (w, isWirelessInput ? "进入电池 (\(wirelessKind))" : "进入电池") }
+            return (w, "来自电池")
         }
         return nil
     }
