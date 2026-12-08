@@ -1,0 +1,57 @@
+name: Build Chinese IPA
+
+# 无需自己的 Mac：由 GitHub 提供的云端 macOS 机器编译出【未签名 IPA】。
+# 触发方式：
+#   1. 手动：仓库页面 Actions → 选本 workflow → Run workflow
+#   2. 自动：push 到 main / master 分支时构建
+# 产物在本次运行的 Artifacts 里下载 ChargeSpeed-Chinese-IPA.zip，解压即得 .ipa。
+# 下载后仍需用自己的 Apple ID 在 Sideloadly / AltStore / 轻松签 等工具里签名再侧载。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Build unsigned Release
+        run: |
+          xcodebuild \
+            -project ChargeSpeed.xcodeproj \
+            -scheme ChargeSpeed \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
+            DEVELOPMENT_TEAM= \
+            build
+
+      - name: Package IPA
+        run: |
+          APP=build/DerivedData/Build/Products/Release-iphoneos/ChargeSpeed.app
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa && zip -qr "../ChargeSpeed-Chinese.ipa" Payload
+          ls -la ../ChargeSpeed-Chinese.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChargeSpeed-Chinese-IPA
+          path: build/ChargeSpeed-Chinese.ipa
